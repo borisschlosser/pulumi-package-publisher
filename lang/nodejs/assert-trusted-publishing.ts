@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 
 type GetVersion = (command: string, args: string[]) => string;
 
+const optOut = "To publish with NODE_AUTH_TOKEN instead, set 'npmTrustedPublishing: false'.";
+
 function assertVersion(tool: string, actual: string, required: string): void {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(actual);
     const [major, minor, patch] = required.split(".").map(Number);
@@ -28,13 +30,13 @@ export function assertPrerequisites(
     getVersion: GetVersion = readVersion,
 ): void {
     if (env.RUNNER_ENVIRONMENT !== "github-hosted") {
-        throw new Error("npm trusted publishing requires a GitHub-hosted runner.");
+        throw new Error(`npm trusted publishing requires a GitHub-hosted runner. ${optOut}`);
     }
     if (!env.ACTIONS_ID_TOKEN_REQUEST_URL) {
-        throw new Error("npm trusted publishing requires GitHub Actions OIDC. Set 'id-token: write' on this job.");
+        throw new Error(`npm trusted publishing requires GitHub Actions OIDC. Set 'id-token: write' on this job. ${optOut}`);
     }
     if (env.NODE_AUTH_TOKEN) {
-        throw new Error("npmTrustedPublishing is enabled, but NODE_AUTH_TOKEN is set. Remove NODE_AUTH_TOKEN to publish with OIDC.");
+        throw new Error(`npmTrustedPublishing is enabled (the default), but NODE_AUTH_TOKEN is set. Remove NODE_AUTH_TOKEN to publish with OIDC. ${optOut}`);
     }
     assertVersion("npm", getVersion("npm", ["--version"]), "11.5.1");
     assertVersion("Pulumi CLI", getVersion("pulumi", ["version"]), "3.274.1");

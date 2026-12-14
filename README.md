@@ -21,12 +21,11 @@ Ensure the following tools are installed:
 
 It's expected that the repository is checked out.
 
-Set the following environment variables in your Workflow and your GitHub Action secrets:
+Set the following environment variables in your Workflow and your GitHub Action secrets. npm uses [trusted publishing](#trusted-publishing) by default, so it needs no secret:
 
 ```yaml
 env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     NUGET_PUBLISH_KEY: ${{ secrets.NUGET_PUBLISH_KEY }}
     PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
     SIGNING_KEY: ${{ secrets.JAVA_SIGNING_KEY }}
@@ -36,16 +35,18 @@ env:
 
 #### Trusted publishing
 
-The Node.js, .NET and Python publishers can authenticate with GitHub Actions OIDC (trusted publishing) instead of long-lived secrets. To set this up, you'll need to:
+The Node.js, .NET and Python publishers can authenticate with GitHub Actions OIDC (trusted publishing) instead of long-lived secrets. The Node.js publisher does this by default; .NET and Python are opt-in. To set this up, you'll need to:
 - Grant the publishing job `id-token: write` permissions
 - Omit the long-lived token for the registry (`NODE_AUTH_TOKEN`, `NUGET_PUBLISH_KEY`, `PYPI_PASSWORD`)
-- Pass the appropriate flags to the workflow (documented per-registry below)
+- For .NET and Python, pass the appropriate flags to the workflow (documented per-registry below)
 
 Each registry binds its trusted publisher to a GitHub repository and a workflow file name, but they disagree on which file when the publishing job is defined in a reusable workflow. npm checks the workflow that started the run. NuGet and PyPI check the workflow that defines the publishing job. For example, if `ci.yml` calls the reusable `publish.yml`, which runs this action, register `ci.yml` on npm and `publish.yml` on NuGet and PyPI.
 
 ##### npm
 
-Set `npmTrustedPublishing: true` and omit `NODE_AUTH_TOKEN`. The Node.js publisher requires a GitHub-hosted runner, npm >= 11.5.1, and Pulumi CLI >= 3.274.1 (which skips the `npm whoami` preflight for tokenless OIDC publishing).
+Trusted publishing is the default for npm (`npmTrustedPublishing: true`). Omit `NODE_AUTH_TOKEN`. The Node.js publisher requires a GitHub-hosted runner, npm >= 11.5.1, and Pulumi CLI >= 3.274.1 (which skips the `npm whoami` preflight for tokenless OIDC publishing).
+
+To publish with a token instead, set `npmTrustedPublishing: false` and set `NODE_AUTH_TOKEN`. See [Publish to npm with a token](#publish-to-npm-with-a-token).
 
 Before publishing, configure the package on npm. The package must already exist, and the npm CLI that configures trust must be npm >= 11.15.0:
 
@@ -141,10 +142,21 @@ steps:
   - uses: pulumi/pulumi-package-publisher@main
     with:
       sdk: nodejs,dotnet,python
-      npmTrustedPublishing: true
       nugetTrustedPublishing: true
       nugetUser: pulumi
       pypiTrustedPublishing: true
+```
+
+###### Publish to npm with a token
+
+```yaml
+steps:
+  - uses: pulumi/pulumi-package-publisher@main
+    with:
+      sdk: nodejs
+      npmTrustedPublishing: false
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 ```
 
 ###### Publish the Java and Python SDKs

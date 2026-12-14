@@ -21,9 +21,9 @@ test("rejects missing OIDC permissions", () => {
         /id-token: write/);
 });
 
-test("rejects NODE_AUTH_TOKEN", () => {
+test("rejects NODE_AUTH_TOKEN and explains how to opt out", () => {
     assert.throws(() => assertPrerequisites({ ...validEnv, NODE_AUTH_TOKEN: "test-token" }),
-        /Remove NODE_AUTH_TOKEN/);
+        /Remove NODE_AUTH_TOKEN.*set 'npmTrustedPublishing: false'/);
 });
 
 test("accepts npm 11.5.1 and Pulumi v3.274.1", () => {

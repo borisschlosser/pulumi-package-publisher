@@ -7,9 +7,9 @@ inputs:
     description: The version of the provider being published.
     required: true
   npmTrustedPublishing:
-    description: Publish to npm using trusted publishing instead of NODE_AUTH_TOKEN.
+    description: Publish to npm using trusted publishing instead of NODE_AUTH_TOKEN. Set to `false` to publish with NODE_AUTH_TOKEN.
     required: false
-    default: 'false'
+    default: 'true'
 
 runs:
   using: "composite"
